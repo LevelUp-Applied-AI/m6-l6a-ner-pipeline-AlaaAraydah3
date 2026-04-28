@@ -139,43 +139,38 @@ def extract_spacy_entities(df, nlp):
 
     pass
 
-
 def extract_hf_entities(df, ner_pipeline):
-    """Extract named entities from English texts using Hugging Face NER.
-
-    Uses the injected HF pipeline (expected: dslim/bert-base-NER).
-
-    Args:
-        df: DataFrame with columns id, text, language, ...
-        ner_pipeline: A loaded Hugging Face `pipeline('ner', ...)` object.
-
-    Returns:
-        DataFrame with columns: text_id, entity_text, entity_label,
-        start_char, end_char.
-    """
-    # TODO: Filter df to English rows, run each text through
-    #       ner_pipeline, merge ## subword tokens, strip B-/I- prefix
-    #       from labels (IOB format), return as a DataFrame
     english_df = df[df["language"] == "en"]
-    for _, row in english_df.iterrows(): #  iterrows():    كل مرة ترجع شيئين: "مرّ على كل صف في الجدول" (index, row) _ = index (لا نحتاجه)
+    rows = []
+
+    for _, row in english_df.iterrows():
         text_id = row['id']
         text = row['text']
 
-        # 3) Process text with spaCy
-        # doc = nlp(text)
-
-        # 4) Process text with HF NER pipeline
         entities = ner_pipeline(text)
-        # print(entities[0:5])
 
-        # 5) Loop through detected entities
-        for ent in entities: ### note 
-            word  = ent["word"]
-            label = ent["entity"].split("-")[-1]  # B-ORG -> ORG
-            start = ent["start"]
-            end   = ent["end"]
-      
-    pass
+        merged_entities = []
+
+        for ent in entities:
+            word = ent["word"]
+            label = ent["entity"].split("-")[-1]
+
+            if word.startswith("##") and merged_entities:
+                merged_entities[-1]["entity_text"] += word[2:]
+                merged_entities[-1]["end_char"] = ent["end"]
+            else:
+                merged_entities.append({
+                    "text_id": text_id,
+                    "entity_text": word,
+                    "entity_label": label,
+                    "start_char": ent["start"],
+                    "end_char": ent["end"]
+                })
+
+        rows.extend(merged_entities)
+
+    return pd.DataFrame(rows)
+
 
 
 def compare_ner_outputs(spacy_df, hf_df):
@@ -270,6 +265,7 @@ def evaluate_ner(predicted_df, gold_df):
         "recall": recall,
         "f1": f1
     }
+    
     pass
 
 
@@ -319,3 +315,7 @@ if __name__ == "__main__":
             metrics = evaluate_ner(spacy_entities, gold)
             if metrics is not None:
                 print(f"\nspaCy evaluation: {metrics}")
+
+        hf_eval = evaluate_ner(hf_entities, gold)
+        print(f"\nhf_eval evaluation: {hf_eval}")
+        
