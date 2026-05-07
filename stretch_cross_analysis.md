@@ -1,0 +1,5 @@
+# Cross-Lingual Embedding Analysis
+
+The multilingual BERT model was able to capture moderate semantic similarity between English and Arabic climate texts. Similarity scores generally ranged between 0.48 and 0.75. Text pairs discussing related topics such as climate policy, COP28, food security, and international climate organizations produced higher similarity values than unrelated pairs.
+
+The heatmap shows that multilingual embeddings can partially align semantically related content across languages inside a shared vector space. While cross-lingual similarities were lower than typical same-language similarities, the model still preserved topic-level relationships between English and Arabic texts. This suggests that multilingual transformer models can support bilingual retrieval and search systems for climate and policy applications in the MENA region without requiring separate embedding models for each language.
